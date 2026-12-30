@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="pt-BR">
+<head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>Security Automation Lab</title><link rel="stylesheet" href="styles.css" /></head>
+<body><main>
+  <header><span class="badge">SECURITY LAB</span><h1>Security Automation Agent</h1><p>Teste o Agent Gateway, o Cognitive Router e MCPs mock ou OCI read-only.</p><div id="mode" class="mode">MCP: aguardando resposta</div></header>
+  <section class="toolbar"><label>Agent Gateway URL <input id="gateway" value="http://localhost:8010" /></label><label>Session ID <input id="session" value="global:security-demo" /></label><label>Endpoint ID (OCI)<input id="endpoint-id" placeholder="OCID ou ID do EDR" /></label><label>Identity User ID (OCI)<input id="identity-user-id" placeholder="OCID do usuário IAM" /></label></section>
+  <section class="scenarios"><button data-text="Investigar alerta de login suspeito para o usuário cristiano">Investigar alerta</button><button data-text="Enriquecer IOC IP 203.0.113.42 e hash abc123">Enriquecer IOC</button><button data-text="Conter endpoint host-042 por comportamento malicioso">Conter endpoint (simulado)</button><button data-text="Revogar credencial do usuário cristiano">Revogar credencial (simulado)</button><button data-text="Resumir o incidente atual">Resumir incidente</button></section>
+  <section id="approval" class="approval" hidden><strong>Aprovação necessária</strong><span id="approval-text">Há uma operação de alto risco aguardando aprovação.</span><button id="approve">Aprovar etapa simulada</button></section>
+  <section class="workspace"><div class="chat"><h2>Solicitações</h2><div id="messages"></div></div><aside><h2>Plano cognitivo</h2><pre id="plan">Aguardando solicitação...</pre><h2>Logs MCP</h2><pre id="logs">Aguardando execução...</pre></aside></section>
+  <section class="manual">
+    <h2>Mini-manual: topologias do Cognitive Router</h2>
+    <p class="manual-intro">O Cognitive Router escolhe uma topologia allowlisted. Ele planeja a forma de execução; o Workflow do framework deve controlar estado, transições, aprovação e encerramento em uma implementação produtiva.</p>
+    <div class="topology-grid">
+      <article class="topology-card"><span class="topology-tag">direct_response</span><h3>Resposta direta</h3><p><strong>Topologia:</strong> <code>single_security_supervisor</code></p><p>Usada para perguntas informativas, resumos e orientações que não precisam consultar vários especialistas.</p><p><strong>Execução:</strong> sequencial. <strong>Aprovação:</strong> não.</p><p><strong>Exemplo:</strong> “Resumir o incidente atual”.</p></article>
+      <article class="topology-card"><span class="topology-tag">specialist_fanout</span><h3>Fan-out de especialistas</h3><p><strong>Topologias:</strong> <code>parallel_read_only_investigation</code> e <code>parallel_read_only_enrichment</code></p><p>Divide uma investigação entre capacidades independentes, como identidade, endpoint, rede e threat intelligence.</p><p><strong>Execução:</strong> concorrente com <code>asyncio.gather</code>. <strong>Aprovação:</strong> não.</p><p><strong>Exemplos:</strong> investigar alerta ou enriquecer IOC.</p></article>
+      <article class="topology-card"><span class="topology-tag high-risk">approval_gated_execution</span><h3>Execução com aprovação</h3><p><strong>Topologias:</strong> <code>approval_then_containment</code> e <code>approval_then_identity_change</code></p><p>Prepara uma operação potencialmente disruptiva, pausa o fluxo e aguarda consentimento explícito.</p><p><strong>Execução:</strong> sequencial. <strong>Aprovação:</strong> obrigatória.</p><p><strong>Exemplos:</strong> conter endpoint ou revogar credencial.</p></article>
+    </div>
+    <div class="manual-rules"><strong>Regra prática:</strong> use fan-out somente para consultas independentes e read-only. Para mutações, use Workflow explícito, autorização, confirmação, idempotência, auditoria e compensação. Neste template, a aprovação é simulada e o adaptador OCI continua bloqueando mutações.</div>
+  </section>
+</main><script src="app.js"></script></body></html>
