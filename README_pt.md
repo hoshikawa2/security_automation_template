@@ -54,7 +54,7 @@ A AI pode ajudar a reconhecer a intenção, extrair parâmetros e sugerir uma se
 
 Neste template, o Cognitive Router transforma a mensagem em um plano limitado. O plano informa protocolo, topologia, risco, especialistas e capacidades. O agente executa apenas o que está registrado no catálogo.
 
-## 3. Conceitos essenciais, explicados sem pressupor conhecimento prévio
+## 3. Conceitos essenciais
 
 ### 3.1 O que é um agente
 

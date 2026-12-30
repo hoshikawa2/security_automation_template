@@ -55,7 +55,7 @@ AI can recognize intent, extract parameters, and suggest a sequence of work. The
 
 In this template, the Cognitive Router converts the message into a bounded plan. The plan contains the protocol, topology, risk, specialists, and capabilities. The agent executes only what is registered in the catalog.
 
-## 3. Essential concepts, explained without assuming prior knowledge
+## 3. Essential concepts
 
 ### 3.1 What is an agent?
 
