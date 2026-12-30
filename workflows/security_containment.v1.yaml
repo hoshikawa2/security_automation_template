@@ -1,0 +1,29 @@
+name: security_containment
+version: 1
+start: inspect_endpoint
+nodes:
+  - id: inspect_endpoint
+    action: mcp_tool
+    input: {tool_name: inspect_endpoint, arguments: {}}
+  - id: prepare_containment
+    action: mcp_tool
+    input: {tool_name: prepare_containment, arguments: {}}
+    pause:
+      enabled: true
+      return_from: $.output
+      expected_input:
+        key: approval
+        allowed_values: [YES, NO]
+        normalize: upper_strip
+        reprompt: Approve endpoint containment? Respond YES or NO.
+        unmatched:
+          meaningful_input: {action: resume_as, value: security_containment}
+  - id: execute_containment
+    action: mcp_tool
+    input: {tool_name: execute_containment, arguments: {confirmed: true}}
+    side_effect: true
+    compensation: {action: mcp_tool, input: {tool_name: release_containment, arguments: {}}}
+edges:
+  - {from: inspect_endpoint, to: prepare_containment}
+  - {from: prepare_containment, to: execute_containment}
+  - {from: execute_containment, to: END}

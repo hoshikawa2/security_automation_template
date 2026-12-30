@@ -1,0 +1,7 @@
+version: 1
+servers:
+  security:
+    enabled: true
+    transport: http
+    endpoint: http://security-mcp:8300/mcp
+    description: Security MCP server inside Docker Compose/network.

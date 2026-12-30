@@ -1,0 +1,20 @@
+mcp_parameter_mapping:
+  defaults:
+    use_mock: true
+  tools:
+    inspect_identity:
+      map: {session_key: session_id}
+    inspect_endpoint:
+      map: {session_key: session_id, resource_key: endpoint_id}
+    inspect_network:
+      map: {session_key: session_id}
+    lookup_threat_intel:
+      map: {session_key: session_id}
+    check_network_reputation:
+      map: {session_key: session_id}
+    check_endpoint_presence:
+      map: {session_key: session_id, resource_key: endpoint_id}
+    prepare_containment:
+      map: {session_key: session_id, resource_key: endpoint_id}
+    prepare_credential_revocation:
+      map: {session_key: session_id, customer_key: identity_user_id}

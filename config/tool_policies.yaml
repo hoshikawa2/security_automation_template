@@ -1,0 +1,29 @@
+version: 1
+defaults:
+  operation_type: read_only
+  require_confirmation: false
+tool_policies:
+  prepare_containment:
+    operation_type: transactional
+    require_confirmation: true
+    requires: [endpoint_id]
+    execution:
+      mode: workflow
+      workflow: security_containment
+      version: active
+  prepare_credential_revocation:
+    operation_type: transactional
+    require_confirmation: true
+    requires: [identity_user_id]
+    execution:
+      mode: workflow
+      workflow: security_credential_revocation
+      version: active
+  execute_containment:
+    operation_type: transactional
+    require_confirmation: true
+    requires: [endpoint_id]
+  execute_credential_revocation:
+    operation_type: transactional
+    require_confirmation: true
+    requires: [identity_user_id]

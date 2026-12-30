@@ -13,8 +13,15 @@ class CognitivePlan:
     def as_dict(self) -> dict[str, Any]:
         return asdict(self)
 
-class CognitiveRouter:
-    """Planner allowlisted for security automation; never performs real actions."""
+class SecurityIntentRouter:
+    """Security-domain route policy used as input to the native framework router.
+
+    This class is deliberately not named ``CognitiveRouter``.  The cognitive
+    planner is the OCI Agent Framework class in ``framework_integration.py``.
+    This small policy only translates security vocabulary into an enterprise
+    ``RouteDecision`` context (intent, specialists and MCP capabilities); it
+    does not replace the framework router or workflow runtime.
+    """
     def plan(self, text: str) -> CognitivePlan:
         normalized = text.lower()
         if any(term in normalized for term in ("resumir", "resumo", "sumarizar")):

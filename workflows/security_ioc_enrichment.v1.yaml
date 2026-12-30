@@ -1,0 +1,17 @@
+name: security_ioc_enrichment
+version: 1
+start: lookup_threat_intel
+nodes:
+  - id: lookup_threat_intel
+    action: mcp_tool
+    input: {tool_name: lookup_threat_intel, arguments: {}}
+  - id: check_network_reputation
+    action: mcp_tool
+    input: {tool_name: check_network_reputation, arguments: {}}
+  - id: check_endpoint_presence
+    action: mcp_tool
+    input: {tool_name: check_endpoint_presence, arguments: {}}
+edges:
+  - {from: lookup_threat_intel, to: check_network_reputation}
+  - {from: check_network_reputation, to: check_endpoint_presence}
+  - {from: check_endpoint_presence, to: END}

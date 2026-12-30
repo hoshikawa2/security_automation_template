@@ -1,0 +1,77 @@
+version: 1
+tools:
+  inspect_identity:
+    description: Read-only identity investigation.
+    mcp_server: security
+    enabled: true
+    tool_type: read_only
+  inspect_endpoint:
+    description: Read-only endpoint investigation.
+    mcp_server: security
+    enabled: true
+    tool_type: read_only
+  inspect_network:
+    description: Read-only network investigation.
+    mcp_server: security
+    enabled: true
+    tool_type: read_only
+  lookup_threat_intel:
+    description: Read-only threat intelligence lookup.
+    mcp_server: security
+    enabled: true
+    tool_type: read_only
+  check_network_reputation:
+    description: Read-only network reputation lookup.
+    mcp_server: security
+    enabled: true
+    tool_type: read_only
+  check_endpoint_presence:
+    description: Read-only endpoint presence lookup.
+    mcp_server: security
+    enabled: true
+    tool_type: read_only
+  prepare_containment:
+    description: Prepare endpoint containment; never performs the final action.
+    mcp_server: security
+    enabled: true
+    tool_type: action
+    confirmation_required: true
+    requires: [endpoint_id]
+  prepare_credential_revocation:
+    description: Prepare credential revocation; never performs the final action.
+    mcp_server: security
+    enabled: true
+    tool_type: action
+    confirmation_required: true
+    requires: [identity_user_id]
+  execute_containment:
+    description: Execute endpoint containment after explicit approval.
+    mcp_server: security
+    enabled: true
+    tool_type: action
+    confirmation_required: true
+    requires: [endpoint_id]
+  release_containment:
+    description: Compensate endpoint containment.
+    mcp_server: security
+    enabled: true
+    tool_type: internal
+    confirmation_required: false
+  execute_credential_revocation:
+    description: Execute credential revocation after explicit approval.
+    mcp_server: security
+    enabled: true
+    tool_type: action
+    confirmation_required: true
+    requires: [identity_user_id]
+  restore_credential:
+    description: Compensate credential revocation.
+    mcp_server: security
+    enabled: true
+    tool_type: internal
+    confirmation_required: false
+  summarize_context:
+    description: Summarize the current security context.
+    mcp_server: security
+    enabled: true
+    tool_type: read_only

@@ -1,0 +1,17 @@
+default_agent_id: security_agent
+agents:
+  - agent_id: security_agent
+    name: Security Automation Agent
+    description: Security investigation, IOC enrichment, response planning, and approved containment.
+    prompt_policy_path: ./config/agents/security_agent/prompt_policy.yaml
+    routing_config_path: ./config/routing.yaml
+    guardrails_config_path: ./config/agents/security_agent/guardrails.yaml
+    judges_config_path: ./config/agents/security_agent/judges.yaml
+    mcp_servers_config_path: ./config/mcp_servers.yaml
+    tools_config_path: ./config/tools.yaml
+    metadata:
+      domain: security
+      system_prefix: |
+        You are running the Security Automation Agent template.
+        Use only the security policies, workflows, tools, memory and approval boundaries
+        belonging to this agent. Never invent a tool or execute an unregistered operation.

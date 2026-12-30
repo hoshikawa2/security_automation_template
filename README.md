@@ -1,6 +1,6 @@
 # Security Automation Agent: from the first test to OCI security automation
 
-## An introduction for readers who are just getting started
+## Introduction
 
 Imagine that a company receives an alert: an account logged in at an unusual time, from an unfamiliar network address, and suspicious activity then appeared on a corporate computer. An analyst may ask a short question:
 
@@ -12,7 +12,12 @@ This is where an agent-based security automation solution can help. It is not me
 
 This project is a teaching laboratory for building that type of solution with the OCI Agent Framework. It starts with mock MCP services, so the architecture and workflows can be tested without touching a real environment. The same agent, gateway, and message contract can then be connected to real OCI queries and approved action executors.
 
-You do not need to know artificial intelligence, agents, MCP, or OCI to follow this guide. The concepts are introduced in plain language first and then described technically for readers who want to implement or extend the project.
+The project follows the same runtime composition used by the framework's
+`Tuning-Performance/Cognitive_Router` and `Cognitive_Router_Dynamic` templates:
+`app/main.py` creates the native framework services, injects a
+`CognitiveRouter` into `CognitiveEnterpriseRouter`, and passes that router into
+the compiled `FrameworkStateGraph`. Security-specific code is limited to the
+intent catalog, specialist registry, MCP adapters, and domain workflows.
 
 > **Important:** this is a reference template, not a production-ready SOC platform. It contains basic routines, contracts, and demonstrative workflows. A production solution still requires IAM, approval, persistence, observability, testing, product-specific endpoint integration, and security review.
 
@@ -91,6 +96,32 @@ The Gateway is the entry point. It receives a message from the frontend, preserv
 
 ## 4. Laboratory architecture
 
+The package follows the same layout as the OCI `agent_template_backend`. The
+security-specific HTTP process remains under `apps/security_agent`, while the
+reusable agent template is organized under `app/` and configured through
+`config/` and versioned `workflows/` files:
+
+```text
+agent_template_backend/
+├── app/
+│   ├── main.py / state.py
+│   ├── agents/
+│   ├── workflows/agent_graph.py
+│   ├── workflow_actions/
+│   ├── observability/
+│   ├── presentation/
+│   └── examples/
+├── config/
+├── workflows/
+├── data/agent_framework.db
+├── docs/
+├── scripts/
+├── llm_profiles.yaml
+├── Dockerfile
+├── requirements.txt
+└── README_ENTERPRISE_TEMPLATE.md
+```
+
 ```text
 User
   ↓
@@ -110,12 +141,57 @@ Security Agent :8000
 |---|---|---|
 | Interface | sends scenarios and shows plan, stages, and logs | `frontend/` |
 | Gateway | HTTP entry point and forwarding | `apps/agent_gateway/app/main.py` |
-| Agent | interprets and executes the flow | `apps/security_agent/app/main.py` |
-| Router | chooses protocol and topology | `cognitive_router.py` |
+| Agent | prepares the request and invokes the compiled graph | `app/main.py` |
+| Domain route policy | maps security vocabulary to an enterprise route context | `cognitive_router.py` |
+| OCI framework router | plans an allowlisted topology after the domain route | `framework_integration.py` |
+| Native graph | declares nodes, branches, consolidation, and approval gate | `app/workflows/agent_graph.py` |
 | Workflows | documents expected stages | `workflow_examples.py` |
 | MCP service | switches mock/OCI | `mcp_service.py` |
 | MCP mock | synthetic responses | `mcp_mock.py` |
 | MCP OCI | Identity, Cloud Guard, and guarded operations | `mcp_oci.py` |
+
+### Native framework classes used by the agent
+
+The security agent imports and uses these classes from `agent_framework`:
+
+```python
+from agent_framework.channels.gateway import ChannelGateway
+from agent_framework.routing.cognitive_router import CognitiveProtocol, CognitiveRouter
+from agent_framework.routing.models import RouteDecision
+from agent_framework.workflows import END, START, FrameworkStateGraph
+from agent_framework.workflows import WorkflowDefinition, WorkflowEdge, WorkflowNode
+```
+
+`ChannelGateway.normalize()` is used before the security workflow receives the message. The small `SecurityIntentRouter` only supplies domain facts to a native `RouteDecision`; it is not a second cognitive router. The native `CognitiveRouter.plan()` then enriches that decision with the allowlisted topology. The template builds and validates a native `WorkflowDefinition` contract for the selected security flow. The local MCP adapter supplies domain-specific tools; it does not replace the framework routing or workflow contracts.
+
+The integration is intentionally visible in `app/framework_integration.py`. This is the boundary where project-specific security policy meets the OCI Agent Framework. The domain adapter remains replaceable; the framework classes are not copied or reimplemented in this template.
+
+### The graph declaration
+
+The agent now follows the graph-oriented pattern used by the framework templates. `SecurityAgentGraph` creates a `FrameworkStateGraph(SecurityGraphState)`, registers nodes, declares conditional branches, and compiles the graph:
+
+```python
+builder = FrameworkStateGraph(SecurityGraphState)
+builder.add_node("route_decision", self.route_decision)
+builder.add_node("specialist_fanout", self.specialist_fanout)
+builder.add_node("transaction_prepare", self.transaction_prepare)
+builder.add_node("approval_gate", self.approval_gate)
+builder.add_node("consolidate", self.consolidate)
+builder.add_conditional_edges("route_decision", route_selector, {...})
+builder.add_edge("consolidate", END)
+graph = builder.compile()
+```
+
+The request endpoint calls `await security_graph.run(...)`; it no longer executes the MCP capabilities directly from the HTTP handler. The graph owns the branch: read-only investigations use `specialist_fanout`, high-risk requests use `transaction_prepare → approval_gate`, and informational requests use `direct_response`. This separation makes the topology visible, testable, and replaceable with a larger production graph.
+
+### Declarative workflows
+
+The graph decides the branch, while the framework workflow repository stores the
+versioned operational contract. For example, `workflows/security_containment.active.yaml`
+selects `security_containment.v1.yaml`. `FileWorkflowRepository` loads that
+definition and `WorkflowDefinition` validates node IDs, edges, pause input,
+side effects, and compensation. This is the native place to add a new version;
+the HTTP endpoint should not encode the workflow steps in a dictionary.
 
 ## 5. What the OCI Agent Framework provides
 
@@ -147,7 +223,46 @@ The main benefit is that the security use case can start small and grow without 
 
 ## 7. Install the OCI Agent Framework and prepare the environment
 
-This template is designed to be used with the [OCI Agent Framework](https://github.com/hoshikawa2/agent_platform_oci). Install the framework in the same Python environment before extending the template with the framework's native Workflow, Gateway, MCP, persistence, or observability components.
+This template uses the [OCI Agent Framework](https://github.com/hoshikawa2/agent_platform_oci) directly. The security domain code is local to this project, but channel normalization, enterprise routing, Cognitive Router planning, route contracts, state graph compilation, and Workflow contracts are imported from the installed framework. Install the framework in the same Python environment before starting the agent.
+
+### Native framework installation
+
+From the repository root, install the framework in editable mode and then the
+template dependencies:
+
+```bash
+cd libs/agent_framework
+python -m pip install -e .
+cd ../../Tuning-Performance/Cognitive_Router/agent_template_backend
+python -m pip install -r requirements.txt
+```
+
+If this project was copied outside the repository, replace the first `cd`
+with the absolute path to `libs/agent_framework`; a relative path such as
+`../../libs/agent_framework` only works when the template is located at the
+same depth as the official examples.
+
+The security template now uses the following native assembly:
+
+```python
+runtime = create_framework_runtime()
+cognitive = CognitiveRouter(..., execution_mode="bounded")
+enterprise = CognitiveEnterpriseRouter(
+    runtime.settings,
+    llm=runtime.llm,
+    telemetry=runtime.telemetry,
+    cognitive_router=cognitive,
+)
+graph = SecurityAgentGraph(
+    mcp=mcp,
+    enterprise_router=enterprise,
+    channel_gateway=runtime.channel_gateway,
+)
+```
+
+Use `execution_mode="dynamic"` only in the dynamic example and only with
+registered compiler builders. The default remains bounded for predictable
+enterprise execution.
 
 Clone the framework repository if it is not already available:
 
@@ -179,6 +294,8 @@ python -c "import agent_framework; print(agent_framework.__file__)"
 
 The framework source repository is available at [github.com/hoshikawa2/agent_platform_oci](https://github.com/hoshikawa2/agent_platform_oci).
 
+If the framework is not installed, the security agent must not be considered runnable: `app/framework_integration.py` intentionally imports the native framework classes instead of providing a local imitation.
+
 After installing the framework, install this template's local dependencies:
 
 From this directory root:
@@ -192,7 +309,7 @@ The OCI SDK is loaded only when `MCP_MODE=oci`. The mock mode can therefore be u
 ### Terminal 1 — Security Agent
 
 ```bash
-python -m uvicorn apps.security_agent.app.main:app --host 0.0.0.0 --port 8000 --reload
+python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 ```
 
 ### Terminal 2 — Agent Gateway
@@ -355,6 +472,24 @@ The template is prepared for real operations, but the implementer remains respon
 ### What it is
 
 The Cognitive Router is an optional planning component that helps decide **how** a request should be executed when its topology is not known in advance. It is not the component that contains an endpoint or grants permission. It produces a bounded plan.
+
+In code, the native component is created explicitly:
+
+```python
+from agent_framework.routing.cognitive_router import CognitiveCompiler, CognitiveRouter
+
+router = CognitiveRouter(
+    protocols=registered_protocols,
+    execution_mode="bounded",  # use "dynamic" only by deliberate choice
+    compiler=CognitiveCompiler(builders=registered_builders),
+)
+```
+
+`bounded` is the default for this template. `dynamic` only compiles a plan to
+builders registered by the application; it does not create arbitrary agents,
+tools, permissions, or Python code. Set `COGNITIVE_EXECUTION_MODE=dynamic` to
+test that opt-in mode. The security domain policy remains separate in
+`SecurityIntentRouter`; the native framework router owns the cognitive plan.
 
 ### `direct_response` topology
 

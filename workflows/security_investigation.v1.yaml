@@ -1,0 +1,17 @@
+name: security_investigation
+version: 1
+start: inspect_identity
+nodes:
+  - id: inspect_identity
+    action: mcp_tool
+    input: {tool_name: inspect_identity, arguments: {}}
+  - id: inspect_endpoint
+    action: mcp_tool
+    input: {tool_name: inspect_endpoint, arguments: {}}
+  - id: inspect_network
+    action: mcp_tool
+    input: {tool_name: inspect_network, arguments: {}}
+edges:
+  - {from: inspect_identity, to: inspect_endpoint}
+  - {from: inspect_endpoint, to: inspect_network}
+  - {from: inspect_network, to: END}

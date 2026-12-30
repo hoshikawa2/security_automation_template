@@ -1,0 +1,42 @@
+router:
+  mode: router
+  fallback_agent: security_agent
+  confidence_threshold: 0.65
+  allow_handoff: false
+
+intents:
+  - name: security_investigation
+    domain: security
+    agent: security_agent
+    description: Investigate a suspicious login, alert, or incident using independent read-only specialists.
+    priority: 10
+    mcp_tools: [inspect_identity, inspect_endpoint, inspect_network]
+    keywords: [investigar, investigação, alerta, incidente, login suspeito, suspicious login, investigate]
+  - name: ioc_enrichment
+    domain: security
+    agent: security_agent
+    description: Enrich an IP, hash, domain, or other indicator of compromise.
+    priority: 20
+    mcp_tools: [lookup_threat_intel, check_network_reputation, check_endpoint_presence]
+    keywords: [ioc, ip, hash, domínio, dominio, indicador, enrich, threat intelligence]
+  - name: endpoint_containment
+    domain: security
+    agent: security_agent
+    description: Prepare and execute endpoint containment only after explicit approval.
+    priority: 30
+    mcp_tools: [inspect_endpoint, prepare_containment]
+    keywords: [conter endpoint, conter host, isolar endpoint, quarentena, contain endpoint, isolate host]
+  - name: credential_revocation
+    domain: security
+    agent: security_agent
+    description: Prepare credential revocation only after explicit approval.
+    priority: 40
+    mcp_tools: [inspect_identity, prepare_credential_revocation]
+    keywords: [revogar credencial, desabilitar usuário, desabilitar usuario, revoke credential]
+  - name: incident_summary
+    domain: security
+    agent: security_agent
+    description: Summarize the current incident without state changes.
+    priority: 50
+    mcp_tools: [summarize_context]
+    keywords: [resumir, resumo, sumarizar, summary, summarize]

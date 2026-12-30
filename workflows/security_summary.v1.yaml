@@ -1,0 +1,9 @@
+name: security_summary
+version: 1
+start: summarize_context
+nodes:
+  - id: summarize_context
+    action: mcp_tool
+    input: {tool_name: summarize_context, arguments: {}}
+edges:
+  - {from: summarize_context, to: END}
